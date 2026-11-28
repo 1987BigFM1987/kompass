@@ -23,6 +23,7 @@ var Coach = (function () {
   function nf(v, d) { d = d == null ? 1 : d; var s = Math.abs(v).toFixed(d).replace('.', ','); return (v < 0 && Number(s.replace(',', '.')) !== 0 ? '−' : '') + s; }
   function sg(v, d) { var a = Number(Math.abs(v).toFixed(d == null ? 1 : d)); return (a === 0 ? '±' : v > 0 ? '+' : '−') + nf(a, d); }
   function dm(s) { return s.slice(8, 10) + '.' + s.slice(5, 7) + '.'; }
+  function hm(m) { m = Math.round(m); return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
   var WT = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
   function kgMap(weights) { var m = {}; (weights || []).forEach(function (w) { if (w && w[0] && w[1]) m[w[0]] = +w[1]; }); return m; }
@@ -146,9 +147,28 @@ var Coach = (function () {
     var bauch = null;
     if (u.length && u[u.length - 1][0] >= mon) { var cur = u[u.length - 1], before = u.length > 1 ? u[u.length - 2] : null; bauch = { cm: cur[1], delta: before ? r1(cur[1] - before[1]) : null }; }
     var avg = weekAvg(m, mon, sun), pavg = weekAvg(m, prev, add(prev, 6));
+    // Schlaf und Nachtpuls von der Uhr (App_Gesundheit), Datum ist der Morgen nach der Nacht
+    var schlaf = null, mit = function (a) { return a.length ? a.reduce(function (p, c) { return p + c; }, 0) / a.length : null; };
+    var gs = (o.gesundheit || []).filter(function (g) { return g.d >= mon && g.d <= sun && g.schlaf; });
+    var gv = (o.gesundheit || []).filter(function (g) { return g.d >= prev && g.d < mon && g.schlaf; });
+    if (gs.length >= 3) {
+      var werk = gs.filter(function (g) { var w = wday(g.d); return w >= 1 && w <= 5; });
+      var ph = gs.filter(function (g) { return g.tief > 0 || g.rem > 0; });
+      var np = gs.filter(function (g) { return g.rhr || g.nacht; }).map(function (g) { return { d: g.d, v: g.rhr || g.nacht }; });
+      schlaf = {
+        naechte: gs.length, schnitt: mit(gs.map(function (g) { return g.schlaf; })),
+        vorwoche: gv.length >= 3 ? mit(gv.map(function (g) { return g.schlaf; })) : null,
+        werktag: werk.length >= 2 ? mit(werk.map(function (g) { return g.schlaf; })) : null,
+        kurz: gs.filter(function (g) { return g.schlaf < 360; }).length,
+        phasen: ph.length, tief: ph.length ? mit(ph.map(function (g) { return g.tief || 0; })) : null, rem: ph.length ? mit(ph.map(function (g) { return g.rem || 0; })) : null,
+        puls: np.length ? Math.round(mit(np.map(function (x) { return x.v; }))) : null,
+        pulsHoch: np.length ? np.reduce(function (a, b) { return b.v > a.v ? b : a; }) : null,
+      };
+    }
     var tipp;
     if (kraft < 2) tipp = kraft === 0 ? 'Keine einzige Krafteinheit. Leg dir zwei feste Termine, etwa Montag und Donnerstag. Das ist in der Diät dein wichtigster Hebel, damit die Muskeln bleiben.' : 'Nur eine Krafteinheit. Plan die zweite fest ein, zum Beispiel Donnerstag. Bei wenig Zeit reicht die Kurzfassung.';
     else if (v && v.key !== 'ok' && v.key !== 'early') tipp = v.text;
+    else if (schlaf && schlaf.werktag != null && schlaf.werktag < 360) tipp = 'Unter der Woche im Schnitt nur ' + hm(schlaf.werktag) + ' Stunden Schlaf. In der Diät kostet das Muskeln statt Fett. Um 23 Uhr ins Bett, dann sind es gut 6,5 Stunden.';
     else if (logged < 5) tipp = 'Trag das Essen an mindestens fünf Tagen ein. Sonst sieht man nicht, ob es am Plan liegt oder an der Umsetzung.';
     else if (extra > 1500) tipp = 'Die Extras summieren sich auf ' + Math.round(extra / 100) * 100 + ' kcal. Das ist fast ein ganzer Tag. Bei Feiern vorher leichter essen hilft.';
     else tipp = 'Eine runde Woche. Genau so weiter.';
@@ -157,7 +177,7 @@ var Coach = (function () {
       tief: tr && tr.low ? tr.low.kg : null, plan: tr ? tr.plan : null, delta: tr ? tr.delta : null,
       rate: r.ready ? r.rate : null, urteil: v ? v.key : null,
       kraft: kraft, fussball: sport.filter(function (s) { return s.plan[0] === 'F'; }).length, laufen: sport.filter(function (s) { return s.plan[0] === 'L'; }).length,
-      essenTage: logged, planTage: onPlan, extraKcal: Math.round(extra), feiern: feiern, bauch: bauch, tipp: tipp,
+      essenTage: logged, planTage: onPlan, extraKcal: Math.round(extra), feiern: feiern, bauch: bauch, schlaf: schlaf, tipp: tipp,
     };
   }
   function weekText(w) {
@@ -169,6 +189,12 @@ var Coach = (function () {
     if (w.laufen) sp.push(w.laufen + ' × Laufen');
     a.push('Training: ' + w.kraft + ' von 2 Krafteinheiten' + (sp.length ? ', dazu ' + sp.join(' und ') : '') + '.');
     a.push('Essen: an ' + w.essenTage + ' von 7 Tagen eingetragen, ' + w.planTage + ' davon nach Plan' + (w.extraKcal ? ', Extras ' + w.extraKcal + ' kcal' : '') + '.');
+    if (w.schlaf) {
+      var z = w.schlaf, t = 'Schlaf: im Schnitt ' + hm(z.schnitt) + ' h' + (z.vorwoche != null ? ' (Vorwoche ' + hm(z.vorwoche) + ' h)' : '') + (z.werktag != null ? ', werktags ' + hm(z.werktag) + ' h' : '') + ', ' + z.kurz + ' von ' + z.naechte + ' Nächten unter 6 Stunden.';
+      if (z.tief != null) t += ' Tiefschlaf ' + hm(z.tief) + ' h, REM ' + hm(z.rem) + ' h ' + (z.phasen < z.naechte ? '(aus ' + z.phasen + (z.phasen === 1 ? ' Nacht' : ' Nächten') + ' mit Schlafphasen).' : 'pro Nacht.');
+      a.push(t);
+      if (z.puls != null) a.push('Puls nachts: im Schnitt ' + z.puls + (z.pulsHoch && z.pulsHoch.v >= z.puls + 5 ? ', am höchsten ' + z.pulsHoch.v + ' in der Nacht zum ' + dm(z.pulsHoch.d) : '') + '.');
+    }
     if (w.bauch) a.push('Bauchumfang: ' + nf(w.bauch.cm) + ' cm' + (w.bauch.delta != null ? ' (' + sg(w.bauch.delta) + ')' : '') + '.');
     a.push(w.tipp);
     return a.join('\n');

@@ -880,7 +880,7 @@ function kcalBar(ft,tg){const T=tg[0]||1,M=Math.max(T,ft.tot,ft.pl[0])*1.02,pc=v
   const over=ft.tot-T;
   return `<div class="kbar" role="img" aria-label="${nf(ft.tot,0)} von ${nf(T,0)} kcal"><i class="pl" style="width:${pc(ft.pl[0])}%"></i><i class="ea" style="width:${pc(ft.ea[0])}%"></i>${ft.xk?`<i class="xk" style="left:${pc(ft.ea[0])}%;width:${pc(ft.xk)}%"></i>`:''}<b class="tgt" style="left:${pc(T)}%"></b></div>
   ${over>50?`<div class="sub over">${nf(over,0)} kcal über dem Ziel${ft.xk?', davon '+nf(Math.min(ft.xk,over),0)+' aus Extras':''}. Kein Grund zum Ausgleichen, morgen normal weiter.</div>`:''}`}
-function weekData(mon){const pl=curPlan();return Coach.week({weights:S.state.weights,phases:PHR,sessions:S.state.sessions,days:DAYS,umfang:UMF,events:EVENTS,meals:pl?pl.meals.length:null},mon)}
+function weekData(mon){const pl=curPlan();return Coach.week({weights:S.state.weights,phases:PHR,sessions:S.state.sessions,days:DAYS,umfang:UMF,events:EVENTS,meals:pl?pl.meals.length:null,gesundheit:GH()},mon)}
 function feierCard(){
   const nx=Coach.nextFeier(EVENTS,TODAY),af=Coach.afterFeier(EVENTS,TODAY);
   if(nx&&nx.in<=1){const ev=EVENTS.find(e=>e.s===nx.s&&e.t===nx.t)||{};
