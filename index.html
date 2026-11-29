@@ -1493,7 +1493,7 @@ function laufZeile(x){return `<button class="lrow" data-act="lauf" data-id="${es
   <span class="lt"><b>${nf(x.km)} km · ${fmtT(paceOf(x))} min/km</b><small>${fmtD(x.d)}${x.name?' · '+esc(x.name):x.src==='hand'?' · von Hand':''}${x.hf?' · Puls '+x.hf:''}</small></span>${ic('right',16)}</button>`}
 function laufCard(l){
   l=l||laeufe();const st=(S.state&&S.state.strava)||{};
-  const hinweis=st.on?'':`<button class="coach c-neutral tapc" data-act="settings" style="text-align:left"><b>Alle Läufe mit Karte</b><span>Verbinde Strava unter Einstellungen. Dann kommen auch ältere Läufe mit Strecke, Kilometerzeiten und Bestzeiten.</span></button>`;
+  const hinweis='';   // Strava verlangt seit Juni 2026 ein Abo für eigene Anwendungen, deshalb kein Hinweis mehr im Training
   if(!l.length)return `<div class="sec-t"><h3>Laufen</h3><small>noch keine Läufe</small></div><article class="card"><p class="sub" style="margin:0">Hier stehen deine Läufe mit Kilometern pro Woche, Pace, Puls und Strecke.</p></article>${hinweis}`;
   const mon=monday(TODAY),wk=[...Array(12)].map((_,i)=>addD(mon,-7*(11-i))),km=wk.map(m=>sum(l.filter(x=>x.d>=m&&x.d<=addD(m,6)).map(x=>x.km))),mx=Math.max(...km,1);
   // Effizienz: Meter pro Herzschlag. Steigt sie, läufst du bei gleichem Puls schneller.
@@ -1546,7 +1546,7 @@ function stravaCard(sh){const st=(S.state&&S.state.strava)||{},l=st.last?new Dat
     <button class="btn btn-s wide sm" data-act="stravaholen">${ic('sync',18)}Jetzt von Strava holen</button>
     <button class="link" style="justify-self:start" data-act="stravatrennen">${sh.confirmS?'Wirklich trennen? Nochmal tippen':'Von Strava trennen'}</button></article>`;
   return `<article class="card"><div class="eyebrow">Strava</div>
-    <p class="sub" style="margin:0">Damit kommen alle Läufe mit Karte, Kilometerzeiten und Bestzeiten in die App. Einmal einrichten:</p>
+    <p class="sub" style="margin:0">Damit kommen alle Läufe mit Karte, Kilometerzeiten und Bestzeiten in die App. Strava erlaubt das seit Juni 2026 nur mit einem Strava-Abo. Einmal einrichten:</p>
     <ol class="sub steps"><li>Öffne <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> und leg eine Anwendung an. Name: Kompass. Kategorie: Training. Website: ${esc(location.origin+location.pathname)}. Autorisierungs-Callback-Domain: <b>script.google.com</b>.</li>
       <li>Kopier Client-ID und Client Secret von dort hier hinein.</li><li>Tipp auf „Mit Strava verbinden“ und erlaube den Zugriff.</li></ol>
     <label class="fld"><span>Client-ID</span><input id="st-id" inputmode="numeric" autocomplete="off" placeholder="${st.app?'schon gespeichert':'z. B. 123456'}"></label>
