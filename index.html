@@ -317,7 +317,15 @@ button.chip{cursor:pointer}
 .alts button{flex:none;height:32px;padding:0 12px;border-radius:10px;background:var(--surface-2);font-size:13px;font-weight:500;color:var(--ink-2)}
 .alts button.on{background:var(--ink);color:var(--app)}
 .items{display:grid;gap:4px;font-size:14px}
-.fneu{display:grid;gap:12px}.fnrow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}.fnrow img{width:96px;height:128px;object-fit:cover;border-radius:12px}
+.fneu{display:grid;gap:12px}.fnrow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}.fnrow img{width:96px;height:128px;object-fit:cover;border-radius:12px}.fnrow>div{display:grid;gap:8px}
+.seg.sm button{min-height:36px;font-size:13px;padding:0 2px}.seg button:disabled{opacity:.35}
+.fset{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.fset.big{grid-template-columns:1fr 1fr}
+.fslot{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:clip;background:var(--surface-2);display:grid;place-content:center;justify-items:center;gap:4px;color:var(--ink-3)}
+.fslot.leer{border:1.5px dashed var(--line)}.fslot.leer span{font-size:12px;font-weight:600;color:var(--ink-2)}.fslot.leer small{font-size:11px}
+.fslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.fslot img+span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px}
+.cmp4{display:grid;gap:12px}.cmp4-r{display:grid;gap:6px}.cmp4-r b{font-size:13px;font-weight:600;color:var(--ink-2)}.cmp4-r>div,.cmp4-k{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cmp4-r img,.cmp4-leer{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--surface-2);display:block}.cmp4-leer{display:grid;place-items:center;color:var(--ink-3);font-size:13px}
+.cmp4-k span{font-size:13px;font-weight:600;text-align:center}
 .items div,.items .it{display:flex;justify-content:space-between;gap:12px}
 .items .it{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:3px 0;min-height:28px;align-items:center;cursor:pointer}
 .items .it.off span:first-child{text-decoration:line-through;color:var(--ink-3)}
@@ -546,7 +554,7 @@ a.btn{text-decoration:none}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .fthumb{display:grid;gap:4px;font-size:11px;color:var(--ink-3);text-align:center}
 .fthumb img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--surface-2);display:block}
-.cmp{position:relative;aspect-ratio:3/4;max-height:58vh;border-radius:18px;overflow:hidden;background:var(--surface-2);justify-self:center;width:100%}
+.cmp{position:relative;height:min(58vh,calc((100vw - 40px)*4/3));min-height:min(58vh,calc((100vw - 40px)*4/3));border-radius:18px;overflow:hidden;background:var(--surface-2);justify-self:center;width:100%}
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cmp-l{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.3);transform:translateX(-1px)}
 .cmp-t{position:absolute;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:8px}
@@ -983,7 +991,7 @@ let FOTOS=null;
 const FDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('kompass-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('f',mode),st=t.objectStore('f'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
   all(){return this.tx('readonly',st=>st.getAll())},put(x){return this.tx('readwrite',st=>st.put(x))},del(id){return this.tx('readwrite',st=>st.delete(id))}};
-async function loadFotos(){try{const l=(await FDB.all())||[];if(FOTOS)FOTOS.forEach(f=>URL.revokeObjectURL(f.url));FOTOS=l.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1).map(f=>({id:f.id,d:f.d,up:f.up||null,url:URL.createObjectURL(f.b)}));
+async function loadFotos(){try{const l=(await FDB.all())||[];if(FOTOS)FOTOS.forEach(f=>URL.revokeObjectURL(f.url));FOTOS=l.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1).map(f=>({id:f.id,d:f.d,v:f.v||'',up:f.up||null,url:URL.createObjectURL(f.b)}));
   LS.set('foto-last',FOTOS.length?FOTOS[FOTOS.length-1].d:null)}catch(e){FOTOS=[]}}
 async function shrinkFoto(file){
   let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
@@ -995,18 +1003,23 @@ const b64Blob=async b=>(await fetch('data:image/jpeg;base64,'+b)).blob();
 let fotoLauf=null;
 function fotoSync(){if(fotoLauf)return fotoLauf;fotoLauf=(async()=>{let neu=0,hoch=0;
   try{const lok=(await FDB.all())||[];
-    for(const f of lok.filter(x=>!x.up)){const fid=await api('fotoHochladen',f.id,f.d,await blobB64(f.b));f.up=fid;await FDB.put(f);hoch++}
+    for(const f of lok.filter(x=>!x.up)){const fid=await api('fotoHochladen',f.id,f.d,await blobB64(f.b),f.v||'');
+      // während des Hochladens ersetzt oder gelöscht: nicht wiederbeleben, in Drive wegräumen
+      if(!((await FDB.all())||[]).some(x=>x.id===f.id)){enqueue('fotoLoeschen',[f.id],'fdel-'+f.id);continue}
+      f.up=fid;await FDB.put(f);hoch++}
     const srv=(S.state&&S.state.fotos)||[];
     const weg=LS.get('foto-weg',[]);
     for(const x of srv){if(weg.includes(x.id))continue;const l=lok.find(f=>f.id===x.id);
-      if(l){if(l.d!==x.d||!l.up){l.d=x.d;l.up=x.f;await FDB.put(l);neu++}continue}
+      if(l){if(l.d!==x.d||!l.up||(x.v&&l.v!==x.v)){l.d=x.d;l.up=x.f;if(x.v)l.v=x.v;await FDB.put(l);neu++}continue}
       if(neu>=12)break;   // große Nachzügler in Etappen, nicht alles auf einmal
-      await FDB.put({id:x.id,d:x.d,up:x.f,b:await b64Blob(await api('fotoLaden',x.id))});neu++}
+      await FDB.put({id:x.id,d:x.d,v:x.v||'',up:x.f,b:await b64Blob(await api('fotoLaden',x.id))});neu++}
     S.fotoErr=null}
   catch(e){S.fotoErr=String(e.message||e)}
   finally{fotoLauf=null}
   if(neu||hoch){await loadFotos();if(S.state&&!S.inSession)render()}
   if(hoch&&!S.fotoErr)toast(hoch===1?'Foto in Google Drive gesichert':hoch+' Fotos in Google Drive gesichert')})();return fotoLauf}
+/** Foto vom Handy entfernen und, wenn schon in Drive, dort in den Papierkorb */
+async function fotoWeg(f){if(f.up){enqueue('fotoLoeschen',[f.id],'fdel-'+f.id);LS.set('foto-weg',LS.get('foto-weg',[]).concat([f.id]).slice(-100))}await FDB.del(f.id)}
 /** Aufnahmedatum aus den EXIF-Daten eines JPEG (DateTimeOriginal), sonst null */
 async function exifDatum(file){try{const v=new DataView(await file.slice(0,131072).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return null;let o=2;
   while(o<v.byteLength-4){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=x=>v.getUint16(x,le),u32=x=>v.getUint32(x,le);
@@ -1035,15 +1048,24 @@ function zweiWochen(end){
   if(schwach)out.push(`${schwach} ${schwach===1?'Tag':'Tage'} mit schwacher Erholung.`);
   return out.join(' ');
 }
-const fotoAt=d=>{const f=FOTOS||[];let best=null;for(const x of f){const g=Math.abs(diffD(x.d,d));if(g<=3&&(!best||g<Math.abs(diffD(best.d,d))))best=x}return best};
+/** Vier Ansichten je Termin. Fotos ohne Ansicht (vor ft-17) zählen als vorne. */
+const ANS=[['vorne','Vorne'],['seite','Seite'],['hinten','Hinten'],['pose','Pose']],ANSL=Object.fromEntries(ANS);
+const vOf=f=>f&&ANSL[f.v]?f.v:'vorne';
+const fotoOf=(d,v)=>(FOTOS||[]).filter(x=>x.d===d&&vOf(x)===v).pop()||null;
+const fotoDates=v=>[...new Set((FOTOS||[]).filter(x=>!v||v==='alle'||vOf(x)===v).map(x=>x.d))].sort();
+const fotoAt=(d,v)=>{let best=null;for(const x of FOTOS||[]){if(v&&vOf(x)!==v)continue;const g=Math.abs(diffD(x.d,d));if(g<=3&&(!best||g<Math.abs(diffD(best.d,d))))best=x}return best||(v?fotoAt(d):null)};
+/** Die vier Ansichten eines Termins. edit: leere Felder nehmen auf, volle ersetzen; sonst führt ein Tipp zum Vergleich. */
+function fotoSet(d,edit){return `<div class="fset${edit?'':' big'}">${ANS.map(([v,n])=>{const p=fotoOf(d,v);
+  if(p)return `<button class="fslot" data-act="${edit?'fslot':'fotos'}" data-v="${v}" data-d="${d}" data-a="${d}" data-b="${d}" aria-label="${n} vom ${dm(d)} ${edit?'neu aufnehmen':'vergleichen'}"><img src="${p.url}" alt=""><span>${n}</span></button>`;
+  return edit?`<button class="fslot leer" data-act="fslot" data-v="${v}" data-d="${d}" aria-label="${n} aufnehmen">${ic('plus',20)}<span>${n}</span></button>`:`<div class="fslot leer"><span>${n}</span><small>fehlt</small></div>`}).join('')}</div>`}
 function fotoCard(){
   const f=FOTOS||[],tb=TB().slice().sort((a,b)=>a.d<b.d?1:-1);
   const dates=[...new Set(tb.map(x=>x.d).concat(f.map(x=>x.d)))].sort().reverse().slice(0,6);
   return `<div class="sec-t"><h3>Fotos und Tagebuch</h3><small${fotoDue()?' style="color:var(--accent);font-weight:700"':''}>${fotoDue()?'jetzt fällig':'alle zwei Wochen'}</small></div><article class="card">
-    ${dates.length?`<div class="tbl2">${dates.map(d=>{const e=tb.find(x=>x.d===d),ph=fotoAt(d);return `<button class="tbrow" data-act="tbshow" data-d="${d}" aria-label="Eintrag vom ${dm(d)} öffnen">
+    ${dates.length?`<div class="tbl2">${dates.map(d=>{const e=tb.find(x=>x.d===d),ph=fotoAt(d,'vorne');return `<button class="tbrow" data-act="tbshow" data-d="${d}" aria-label="Eintrag vom ${dm(d)} öffnen">
       ${ph?`<img src="${ph.url}" alt="">`:`<span class="tbph">${ic('note',18)}</span>`}<span><b>${fmtD(d)}</b><small>${esc((e&&e.note)||(e&&e.sum)||'Nur Foto').slice(0,90)}</small></span>${ic('right',16)}</button>`}).join('')}</div>`
       :`<p class="sub" style="margin:0">Alle zwei Wochen ein Foto und ein paar Sätze, wie es lief. Den Rückblick mit Gewicht, Training und Essen schreibt Kompass dazu. Nach ein paar Monaten siehst du, was die Waage nicht zeigt.</p>`}
-    <div class="two"><button class="btn btn-p" data-act="tagebuch">${ic('plus',18)}${fotoDue()?'Jetzt eintragen':'Neuer Eintrag'}</button>${f.length>=2?`<button class="btn btn-s" data-act="fotos" data-a="${f[0].id}" data-b="${f[f.length-1].id}">Fotos vergleichen</button>`:'<span></span>'}</div>
+    <div class="two"><button class="btn btn-p" data-act="tagebuch">${ic('plus',18)}${fotoDue()?'Jetzt eintragen':'Neuer Eintrag'}</button>${fotoDates().length>=2?`<button class="btn btn-s" data-act="fotos" data-v="alle">Fotos vergleichen</button>`:'<span></span>'}</div>
     <button class="btn btn-s wide" data-act="fotogal">${ic('plus',18)}Fotos aus der Galerie</button>
     <p class="sub" style="margin:0;font-size:13px">${(()=>{const off=(FOTOS||[]).filter(x=>!x.up).length;
       return S.fotoErr?`Drive meldet: ${esc(S.fotoErr)}. ${off?off+' Fotos liegen bis dahin nur auf diesem Handy.':''}`
@@ -1657,41 +1679,51 @@ function vSheet(){
     <button class="btn btn-p wide" data-act="wpsave" ${sh.days.length?'':'disabled'}>Plan speichern</button>`;
   }
   if(sh.type==='tagebuch'){
-    const ph=(FOTOS||[]).filter(x=>x.d===sh.d).pop(),old=TB().find(x=>x.d===sh.d),sumT=old&&old.sum&&sh.d!==TODAY?old.sum:zweiWochen(sh.d);label='Foto und Tagebuch';
+    const old=TB().find(x=>x.d===sh.d),sumT=old&&old.sum&&sh.d!==TODAY?old.sum:zweiWochen(sh.d);label='Foto und Tagebuch';
     body=`<div class="sheet-h"><div><div class="eyebrow">${fmtD(addD(sh.d,-13))} bis ${fmtD(sh.d)}</div><h3>Zwei Wochen</h3></div><button class="iconbtn" data-act="close" aria-label="Schließen">${ic('x',22)}</button></div>
-    ${ph?`<div class="tbfoto"><img src="${ph.url}" alt="Foto vom ${dm(ph.d)}"><button class="btn btn-s sm" data-act="foto">Neu aufnehmen</button></div>`
-      :sh.d===TODAY?`<div class="two"><button class="btn btn-s" data-act="foto">${ic('plus',18)}Foto aufnehmen</button><button class="btn btn-s" data-act="fotogal">${ic('plus',18)}Aus der Galerie</button></div><p class="sub" style="margin:-8px 0 0;font-size:13px">Gleiche Stelle, gleiches Licht, morgens. Von vorn und von der Seite, wenn du magst.</p>`:''}
+    ${fotoSet(sh.d,true)}
+    <button class="btn btn-s wide" data-act="fotogal">${ic('plus',18)}Fotos aus der Galerie</button>
+    <p class="sub" style="margin:-8px 0 0;font-size:13px">Tipp auf eine Ansicht, um sie aufzunehmen. Gleiche Stelle, gleiches Licht, morgens.</p>
     <div class="coach c-neutral"><b>Rückblick von Kompass</b><span>${esc(sumT)}</span></div>
     <label class="fld"><span>Wie liefen die zwei Wochen?</span><textarea id="tb-note" class="notebox" rows="5" placeholder="Was lief gut, was war schwer, wie fühlst du dich? Ein paar Stichworte reichen.">${esc(sh.note)}</textarea></label>
     <div class="chips">${['Lief gut','War stressig','Wenig Schlaf','Viel unterwegs','Fühle mich stärker','Knie ruhig'].map(t=>`<button data-act="tbchip" data-t="${t}">${t}</button>`).join('')}</div>
     <button class="btn btn-p wide" data-act="tbsave">Eintrag speichern</button>`;
   }
   if(sh.type==='tbshow'){
-    const e=TB().find(x=>x.d===sh.d),ph=fotoAt(sh.d);label='Eintrag vom '+dm(sh.d);
+    const e=TB().find(x=>x.d===sh.d),ph=fotoAt(sh.d),fd=ph&&ph.d;label='Eintrag vom '+dm(sh.d);
     body=`<div class="sheet-h"><div><div class="eyebrow">Tagebuch</div><h3>${fmtD(sh.d)}</h3></div><button class="iconbtn" data-act="close" aria-label="Schließen">${ic('x',22)}</button></div>
-    ${ph?`<div class="tbfoto"><img src="${ph.url}" alt="Foto vom ${dm(ph.d)}">${(FOTOS||[]).length>=2?`<button class="btn btn-s sm" data-act="fotos" data-a="${FOTOS[0].id}" data-b="${ph.id}">Mit dem ersten Foto vergleichen</button>`:''}</div>`:''}
+    ${fd?`${fd!==sh.d?`<div class="eyebrow">Fotos vom ${dm(fd)}</div>`:''}${fotoSet(fd,false)}${fotoDates().length>=2?`<button class="btn btn-s wide" data-act="fotos" data-v="alle" data-a="${fd}" data-b="${fd}">${fd===fotoDates()[0]?'Mit dem neuesten Termin vergleichen':'Mit dem ersten Termin vergleichen'}</button>`:''}`:''}
     ${e&&e.sum?`<div class="coach c-neutral"><b>Rückblick von Kompass</b><span>${esc(e.sum)}</span></div>`:''}
-    ${e&&e.note?`<div class="tbnote">${esc(e.note).replace(/\n/g,'<br>')}</div>`:'<p class="sub" style="margin:0">Zu diesem Tag gibt es nur ein Foto.</p>'}
+    ${e&&e.note?`<div class="tbnote">${esc(e.note).replace(/\n/g,'<br>')}</div>`:'<p class="sub" style="margin:0">Zu diesem Tag gibt es nur Fotos.</p>'}
     <button class="btn btn-s wide" data-act="tagebuch" data-d="${sh.d}">${e?'Bearbeiten':'Notiz dazuschreiben'}</button>`;
   }
   if(sh.type==='fotoneu'){
     label='Fotos aus der Galerie';
     body=`<div class="sheet-h"><div><div class="eyebrow">${sh.items.length} ${sh.items.length===1?'Foto':'Fotos'}</div><h3>Aus der Galerie</h3></div><button class="iconbtn" data-act="close" aria-label="Schließen">${ic('x',22)}</button></div>
-    <p class="sub" style="margin:0">Das Datum kommt aus dem Foto selbst. Stimmt es nicht, stell es hier richtig, denn danach ordnet Kompass das Foto dem Gewicht und dem Tagebuch zu.</p>
-    <div class="fneu">${sh.items.map((x,i)=>`<div class="fnrow"><img src="${x.url}" alt="Foto ${i+1}"><label class="fld"><span>${x.exif?'Aufgenommen':'Datum (geschätzt)'}</span><input type="date" data-fi="${i}" value="${x.d}" max="${TODAY}"></label></div>`).join('')}</div>
+    <p class="sub" style="margin:0">Datum und Ansicht stehen schon drin, nach Aufnahmetag und Reihenfolge (vorne, Seite, hinten, Pose). Stimmt etwas nicht, stell es hier richtig.</p>
+    <div class="fneu">${sh.items.map((x,i)=>`<div class="fnrow"><img src="${x.url}" alt="Foto ${i+1}"><div><label class="fld"><span>${x.exif?'Aufgenommen':'Datum (geschätzt)'}</span><input type="date" data-fi="${i}" value="${x.d}" max="${TODAY}"></label>
+      <div class="seg sm" role="group" aria-label="Ansicht von Foto ${i+1}">${ANS.map(([v,n])=>`<button class="${x.v===v?'on':''}" data-act="fnv" data-i="${i}" data-v="${v}" aria-pressed="${x.v===v}">${n}</button>`).join('')}</div></div></div>`).join('')}</div>
     <button class="btn btn-p wide" data-act="fotoneusave">${sh.busy?'Wird gespeichert …':sh.items.length===1?'Foto speichern':sh.items.length+' Fotos speichern'}</button>
     <div class="foot">${ic('sync',16)}Landet in Google Drive im Ordner „Kompass Fotos“ und auf diesem Handy.</div>`;
   }
   if(sh.type==='fotos'){
-    const f=FOTOS||[],a=f.find(x=>x.id===sh.a)||f[0],b=f.find(x=>x.id===sh.b)||f[f.length-1];label='Fotos vergleichen';
-    const opt=sel=>f.map(x=>`<option value="${x.id}" ${x.id===sel.id?'selected':''}>${dm(x.d)}${String(x.d).slice(0,4)!==TODAY.slice(0,4)?String(x.d).slice(0,4):''}</option>`).join('');
-    const kgA=wAt(a.d),kgB=wAt(b.d);
-    body=`<div class="sheet-h"><div><div class="eyebrow">${b.up?'In Google Drive gesichert':'Noch nicht in Drive'}</div><h3>Vorher und nachher</h3></div><button class="iconbtn" data-act="close" aria-label="Schließen">${ic('x',22)}</button></div>
-    <div class="cmp" id="cmp"><img src="${b.url}" alt="Foto vom ${dm(b.d)}"><img class="cmp-a" src="${a.url}" alt="Foto vom ${dm(a.d)}" style="clip-path:inset(0 ${100-sh.x}% 0 0)"><i class="cmp-l" style="left:${sh.x}%"></i>
-      <span class="cmp-t l">${dm(a.d)}${kgA&&kgA.v!=null?' · '+nf(kgA.v)+' kg':''}</span><span class="cmp-t r">${dm(b.d)}${kgB&&kgB.v!=null?' · '+nf(kgB.v)+' kg':''}</span></div>
-    <input type="range" id="cmp-x" min="0" max="100" value="${sh.x}" aria-label="Trennlinie verschieben" class="cmp-r">
-    <div class="two"><label class="fld"><span>Vorher</span><select id="f-a" data-sel="a">${opt(a)}</select></label><label class="fld"><span>Nachher</span><select id="f-b" data-sel="b">${opt(b)}</select></label></div>
-    <button class="btn btn-q wide" data-act="fdel" data-id="${b.id}">${sh.confirm===b.id?'Wirklich löschen? Nochmal tippen':'Foto vom '+dm(b.d)+' löschen'}</button>`;
+    const v=sh.v!=='alle'&&fotoDates(sh.v).length?sh.v:'alle',l=fotoDates(v),da=l.includes(sh.da)?sh.da:l[0],db=l.includes(sh.db)?sh.db:l[l.length-1];label='Fotos vergleichen';
+    const opt=sel=>l.map(z=>`<option value="${z}" ${z===sel?'selected':''}>${dm(z)}${String(z).slice(0,4)!==TODAY.slice(0,4)?String(z).slice(0,4):''}</option>`).join('');
+    const kg=z=>{const w=wAt(z);return w&&w.v!=null?' · '+nf(w.v)+' kg':''};
+    const tabs=`<div class="seg sm" role="tablist" aria-label="Ansicht">${ANS.concat([['alle','Alle']]).map(([k,n])=>`<button role="tab" aria-selected="${k===v}" class="${k===v?'on':''}" data-act="fotos" data-v="${k}" data-a="${da}" data-b="${db}" ${k==='alle'||fotoDates(k).length?'':'disabled'}>${n}</button>`).join('')}</div>`;
+    const a=v==='alle'?null:fotoOf(da,v),b=v==='alle'?null:fotoOf(db,v);
+    let mid;
+    if(v==='alle')mid=`<div class="cmp4"><div class="cmp4-k"><span>${dm(da)}${kg(da)}</span><span>${dm(db)}${kg(db)}</span></div>${ANS.map(([k,n])=>{const pa=fotoOf(da,k),pb=fotoOf(db,k);if(!pa&&!pb)return '';
+      const im=(p,z)=>p?`<img src="${p.url}" alt="${n} vom ${dm(z)}">`:`<div class="cmp4-leer">fehlt</div>`;return `<div class="cmp4-r"><b>${n}</b><div>${im(pa,da)}${im(pb,db)}</div></div>`}).join('')}</div>`;
+    else if(l.length<2)mid=`<div class="cmp"><img src="${b.url}" alt="${ANSL[v]} vom ${dm(db)}"><span class="cmp-t r">${dm(db)}${kg(db)}</span></div><p class="sub" style="margin:0">Erst ein Foto in dieser Ansicht. Beim nächsten Termin kannst du hier vergleichen.</p>`;
+    else mid=`<div class="cmp" id="cmp"><img src="${b.url}" alt="${ANSL[v]} vom ${dm(db)}"><img class="cmp-a" src="${a.url}" alt="${ANSL[v]} vom ${dm(da)}" style="clip-path:inset(0 ${100-sh.x}% 0 0)"><i class="cmp-l" style="left:${sh.x}%"></i>
+      <span class="cmp-t l">${dm(da)}${kg(da)}</span><span class="cmp-t r">${dm(db)}${kg(db)}</span></div>
+    <input type="range" id="cmp-x" min="0" max="100" value="${sh.x}" aria-label="Trennlinie verschieben" class="cmp-r">`;
+    body=`<div class="sheet-h"><div><div class="eyebrow">${b?(b.up?'In Google Drive gesichert':'Noch nicht in Drive'):l.length+(l.length===1?' Termin':' Termine')}</div><h3>Vorher und nachher</h3></div><button class="iconbtn" data-act="close" aria-label="Schließen">${ic('x',22)}</button></div>
+    ${tabs}${mid}
+    ${l.length>=2?`<div class="two"><label class="fld"><span>Vorher</span><select id="f-a" data-sel="da">${opt(da)}</select></label><label class="fld"><span>Nachher</span><select id="f-b" data-sel="db">${opt(db)}</select></label></div>`:''}
+    ${b?`<div class="eyebrow">Falsch einsortiert? Das Foto vom ${dm(db)} ist</div><div class="seg sm" role="group" aria-label="Ansicht ändern">${ANS.map(([k,n])=>`<button class="${k===v?'on':''}" data-act="fv" data-id="${b.id}" data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join('')}</div>
+    <button class="btn btn-q wide" data-act="fdel" data-id="${b.id}">${sh.confirm===b.id?'Wirklich löschen? Nochmal tippen':ANSL[v]+' vom '+dm(db)+' löschen'}</button>`:''}`;
   }
   if(sh.type==='tech'){
     const id=EXN[String(sh.n).toLowerCase()],e=id?EX[id]:null,T=techOf(sh.n,sh.m),inS=!!(S.session&&S.inSession);label=sh.n+': Ausführung';
@@ -1922,27 +1954,36 @@ const A={
    const sum_=old&&old.sum&&sh.d!==TODAY?old.sum:zweiWochen(sh.d);if(!note&&!(FOTOS||[]).some(x=>x.d===sh.d)){if(t)t.focus();return}
    const st=S.state;st.tagebuch=(st.tagebuch||[]).filter(x=>x.d!==sh.d).concat([{d:sh.d,note,sum:sum_}]);LS.set('state',st);
    enqueue('saveDiary',[sh.d,note,sum_],'tb-'+sh.d);S.sheet=null;render();toast('Eintrag gespeichert')},
- foto:()=>{if(S.sheet&&S.sheet.type==='tagebuch'){const t=document.getElementById('tb-note');if(t)S.sheet.note=t.value}const i=document.createElement('input');i.type='file';i.accept='image/*';
-   i.onchange=async()=>{const file=i.files&&i.files[0];if(!file)return;toast('Foto wird gespeichert …');
-     try{const b=await shrinkFoto(file);await FDB.put({id:'f'+Date.now().toString(36),d:TODAY,b,up:null});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-       await loadFotos();render();toast('Foto gespeichert, es geht jetzt nach Google Drive');fotoSync()}catch(e){toast('Foto konnte nicht gespeichert werden: '+(e.message||e),true)}};
+ fslot:d=>{const sh=S.sheet;if(sh&&sh.type==='tagebuch'){const t=document.getElementById('tb-note');if(t)sh.note=t.value}const v=d.v,dd=d.d,i=document.createElement('input');i.type='file';i.accept='image/*';
+   i.onchange=async()=>{const file=i.files&&i.files[0];if(!file)return;toast(ANSL[v]+' wird gespeichert …');
+     try{const b=await shrinkFoto(file),alt=fotoOf(dd,v);await FDB.put({id:'f'+Date.now().toString(36),d:dd,v,b,up:null});if(alt)await fotoWeg(alt);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+       await loadFotos();render();const fehlt=ANS.filter(([k])=>!fotoOf(dd,k)).map(x=>x[1]);toast(fehlt.length?ANSL[v]+' gespeichert. Fehlt noch: '+fehlt.join(', '):'Alle vier Ansichten gespeichert');fotoSync()}catch(e){toast('Foto konnte nicht gespeichert werden: '+(e.message||e),true)}};
    i.click()},
+ fnv:d=>{const x=S.sheet&&S.sheet.items&&S.sheet.items[+d.i];if(x){x.v=d.v;render()}},
+ fv:async d=>{const r=(await FDB.all()).find(x=>x.id===d.id);if(!r||!ANSL[d.v])return;r.v=d.v;await FDB.put(r);
+   if(r.up){enqueue('fotoAendern',[r.id,r.d,r.v],'fv-'+r.id);const sf=S.state&&(S.state.fotos||[]).find(x=>x.id===r.id);if(sf){sf.v=r.v;LS.set('state',S.state)}}
+   await loadFotos();S.sheet.v=d.v;S.sheet.db=r.d;S.sheet.confirm=null;render();toast('Als '+ANSL[d.v]+' einsortiert')},
  fotogal:()=>{if(S.sheet&&S.sheet.type==='tagebuch'){const t=document.getElementById('tb-note');if(t)S.sheet.note=t.value}const back=S.sheet;
    const i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;
    i.onchange=async()=>{const fs=[...(i.files||[])].slice(0,12);if(!fs.length)return;const items=[];
-     for(const f of fs){const ex=await exifDatum(f);const lm=f.lastModified?iso(f.lastModified+3600e3):TODAY;items.push({file:f,url:URL.createObjectURL(f),d:ex||(lm>TODAY?TODAY:lm),exif:!!ex})}
+     for(const f of fs){const ex=await exifDatum(f);const lm=f.lastModified?iso(f.lastModified+3600e3):TODAY;items.push({file:f,url:URL.createObjectURL(f),d:ex||(lm>TODAY?TODAY:lm),exif:!!ex,t:f.lastModified||0})}
+     items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);const used={};
+     for(const x of items){const u=used[x.d]||(used[x.d]=ANS.filter(([k])=>fotoOf(x.d,k)).map(y=>y[0]));const frei=ANS.find(([k])=>!u.includes(k));x.v=frei?frei[0]:'pose';u.push(x.v)}
      S.sheet={type:'fotoneu',items,back:back&&back.type==='tagebuch'?back:null};render()};
    i.click()},
  fotoneusave:async()=>{const sh=S.sheet;if(!sh||sh.busy)return;sh.busy=true;render();let n=0;
-   try{for(const x of sh.items){const b=await shrinkFoto(x.file);await FDB.put({id:'f'+Date.now().toString(36)+n,d:x.d,b,up:null});URL.revokeObjectURL(x.url);n++}
+   try{for(const x of sh.items){const b=await shrinkFoto(x.file);await FDB.put({id:'f'+Date.now().toString(36)+n,d:x.d,v:x.v||'vorne',b,up:null});URL.revokeObjectURL(x.url);n++}
      try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
      await loadFotos();S.sheet=sh.back||null;render();toast(n===1?'Foto gespeichert':n+' Fotos gespeichert');fotoSync()}
    catch(e){sh.busy=false;render();toast('Fotos konnten nicht gespeichert werden: '+(e.message||e),true)}},
  hold:d=>{const se=S.session;if(!se)return;const i=+d.i;
    if(se.hold&&se.hold.i===i&&se.hold.e===se.cur){const sec=Math.round((Date.now()-se.hold.start)/1000);const E=curEx();if(E.sets[i])E.sets[i].r=Math.max(1,sec);se.hold=null;persistSession();render();return}
    primeAudio();se.hold={i,e:se.cur,start:Date.now()};persistSession();render()},
- fotos:d=>{if(!FOTOS||!FOTOS.length)return;S.sheet={type:'fotos',a:d.a||FOTOS[0].id,b:d.b||FOTOS[FOTOS.length-1].id,x:50};render()},
- fdel:async d=>{if(S.sheet.confirm!==d.id){S.sheet.confirm=d.id;render();return}const f=(FOTOS||[]).find(x=>x.id===d.id);if(f&&f.up){enqueue('fotoLoeschen',[d.id],'fdel-'+d.id);LS.set('foto-weg',LS.get('foto-weg',[]).concat([d.id]).slice(-100))}await FDB.del(d.id);await loadFotos();S.sheet=FOTOS.length?{type:'fotos',a:FOTOS[0].id,b:FOTOS[FOTOS.length-1].id,x:50}:null;render();toast('Foto gelöscht')},
+ fotos:d=>{if(!FOTOS||!FOTOS.length)return;let v=d.v||'alle';if(v!=='alle'&&!fotoDates(v).length)v='alle';const l=fotoDates(v);
+   let da=l.includes(d.a)?d.a:l[0],db=l.includes(d.b)?d.b:l[l.length-1];
+   if(da===db&&l.length>=2){if(db===l[0])db=l[l.length-1];else da=l[0]}   // Termin gegen den ersten, der erste gegen den neuesten
+   S.sheet={type:'fotos',v,da,db,x:(S.sheet&&S.sheet.type==='fotos'&&S.sheet.x)||50};render()},
+ fdel:async d=>{if(S.sheet.confirm!==d.id){S.sheet.confirm=d.id;render();return}const f=(FOTOS||[]).find(x=>x.id===d.id),v=S.sheet.v;if(f)await fotoWeg(f);await loadFotos();S.sheet=null;if(FOTOS.length)A.fotos({v});else render();toast('Foto gelöscht')},
  later:()=>{const se=S.session;if(!se||se.cur>=se.ex.length-1)return;const E=se.ex.splice(se.cur,1)[0];se.ex.push(E);se.rest=null;S.sheet=null;persistSession();lastKey='';render();toast((E.alt||EX[E.id].n)+' kommt am Ende dran')},
  settings:()=>{S.sheet={type:'settings'};render()},
  reload:()=>{S.sheet=null;reload(false)},
@@ -2081,7 +2122,11 @@ appEl=document.getElementById('app');
     const st=JSON.parse(await api('getState'));LS.set('state',st);ingest(st);if(S.session)S.inSession=true;render();flush();hausPending();fotoSync()}
   catch(e){if(!cached)appEl.innerHTML=`<div class="boot"><div class="mark">Kom<span>pass</span></div><p class="sub" style="max-width:300px">Die Daten konnten nicht geladen werden: ${esc(e.message||e)}</p><button class="btn btn-p" onclick="location.reload()">Erneut versuchen</button>${e.auth?'<button class="btn btn-s" onclick="resetLink()">Neu verbinden</button>':''}</div>`;else toast(e.auth?'Schlüssel ungültig. Unter Einstellungen neu verbinden.':'Offline: zeige den letzten Stand',true)}
 })();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+  let hatteSW=!!navigator.serviceWorker.controller,sichtbar=Date.now();
+  const neuStart=()=>{if(S.updReady&&!S.inSession&&!S.sheet&&!S.dayHeute&&!S.syncing&&!fotoLauf&&document.visibilityState==='visible'&&Date.now()-sichtbar<15000)location.reload()};
+  navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;sichtbar=Date.now();if(S.updReady)neuStart();else r.update().catch(()=>{})})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hatteSW){hatteSW=true;return}S.updReady=true;neuStart()})}
 </script>
 </body>
 </html>
