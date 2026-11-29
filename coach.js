@@ -177,6 +177,8 @@ var Coach = (function () {
       tief: tr && tr.low ? tr.low.kg : null, plan: tr ? tr.plan : null, delta: tr ? tr.delta : null,
       rate: r.ready ? r.rate : null, urteil: v ? v.key : null,
       kraft: kraft, fussball: sport.filter(function (s) { return s.plan[0] === 'F'; }).length, laufen: sport.filter(function (s) { return s.plan[0] === 'L'; }).length,
+      laufKm: Math.round(sport.filter(function (s) { return s.plan[0] === 'L'; }).reduce(function (a, s) { return a + (Number(s.km) || 0); }, 0) * 10) / 10,
+      schritte: (function () { var g = (o.gesundheit || []).filter(function (x) { return x.d >= mon && x.d <= sun && x.schritte > 0; }); return g.length >= 3 ? Math.round(g.reduce(function (a, x) { return a + x.schritte; }, 0) / g.length) : null; })(),
       essenTage: logged, planTage: onPlan, extraKcal: Math.round(extra), feiern: feiern, bauch: bauch, schlaf: schlaf, tipp: tipp,
     };
   }
@@ -186,8 +188,9 @@ var Coach = (function () {
     if (w.delta != null) a.push('Plan: ' + nf(w.plan) + ' kg. ' + (Math.abs(w.delta) < 0.25 ? 'Genau im Plan.' : w.delta < 0 ? nf(-w.delta) + ' kg vor dem Plan.' : nf(w.delta) + ' kg hinter dem Plan.'));
     var sp = [];
     if (w.fussball) sp.push(w.fussball + ' × Fußball');
-    if (w.laufen) sp.push(w.laufen + ' × Laufen');
+    if (w.laufen) sp.push(w.laufen + ' × Laufen' + (w.laufKm ? ' (' + nf(w.laufKm) + ' km)' : ''));
     a.push('Training: ' + w.kraft + ' von 2 Krafteinheiten' + (sp.length ? ', dazu ' + sp.join(' und ') : '') + '.');
+    if (w.schritte) a.push('Schritte: im Schnitt ' + String(w.schritte).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' pro Tag.');
     a.push('Essen: an ' + w.essenTage + ' von 7 Tagen eingetragen, ' + w.planTage + ' davon nach Plan' + (w.extraKcal ? ', Extras ' + w.extraKcal + ' kcal' : '') + '.');
     if (w.schlaf) {
       var z = w.schlaf, t = 'Schlaf: im Schnitt ' + hm(z.schnitt) + ' h' + (z.vorwoche != null ? ' (Vorwoche ' + hm(z.vorwoche) + ' h)' : '') + (z.werktag != null ? ', werktags ' + hm(z.werktag) + ' h' : '') + ', ' + z.kurz + ' von ' + z.naechte + ' Nächten unter 6 Stunden.';
