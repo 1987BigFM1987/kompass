@@ -225,6 +225,13 @@ button.chip{cursor:pointer}
 .expill.cur{background:var(--ink);color:var(--app)}
 .expill.cur .k{background:var(--accent);color:var(--accent-ink)}
 .expill.done .k{background:var(--good);color:#fff}
+.expill.p1{margin-right:-8px;border-top-right-radius:6px;border-bottom-right-radius:6px}
+.expill.p2{border-top-left-radius:6px;border-bottom-left-radius:6px;border-left:2px solid var(--app)}
+.pairline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);line-height:1.4}
+.pairline b{color:var(--ink);font-weight:600}
+.pairline .link{margin-left:auto;font-size:13px;flex:none}
+.rest-push{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--slab-ink-2);line-height:1.35}
+.rest-push button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;background:var(--slab-2);color:var(--slab-ink);font-size:13px;font-weight:600}
 .exhead{padding-top:20px;display:grid;gap:8px}
 .exname{font-family:var(--f-display);font-weight:800;font-size:32px;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
 .exname small{display:block;font-family:var(--f-text);font-size:14px;font-weight:400;color:var(--ink-3);margin-top:6px}
@@ -1117,7 +1124,10 @@ function coachAnswer(q){
     a:inS?[cBtn(ic('swap',18)+'Auf eine Alternative tauschen','data-do="swap"',true)]:[cBtn('Knie-Übungen ansehen','data-do="tab" data-tab="training"',true)]};
   case 'zeit':return{t:'Ich habe wenig Zeit',p:['Die Kurzfassung nimmt je eine Übung für Brust, Rücken, Beine und Schultern mit zwei Sätzen. Das sind etwa 30 Minuten und hält deinen Stand, gerade in der Diät.'],
     a:inS?[]:[cBtn(ic('bolt',18)+'Kurzfassung starten',`data-do="start" data-t="${nt}" data-short="1"`,true)]};
-  case 'pause':return{t:'Wie lange Pause?',p:['Große Übungen wie Drücken, Rudern, Latzug und Beine brauchen zwei bis zweieinhalb Minuten. Kleine wie Arme, Seitheben und Bauch 60 bis 90 Sekunden.',ex?`Für ${E.alt||ex.n} stellt die App ${fmtT(ex.rest)} Minuten ein. Mit „+15 s“ verlängerst du, mit „Weiter“ geht es früher los.`:'Die App stellt die Pause je Übung ein. Mit „+15 s“ verlängerst du.'],a:[]};
+  case 'pause':{const pi=E&&S.session?partner(S.session.cur):-1,P=pi>=0?S.session.ex[pi]:null;
+    return{t:'Wie lange Pause?',p:['Große Übungen wie Drücken, Rudern, Latzug und Beine brauchen zwei bis zweieinhalb Minuten. Kleine wie Arme, Seitheben und Bauch 60 bis 90 Sekunden.',
+      'Übungen ohne „isoliert“ machst du im Wechsel: ein Satz hier, gleich danach einer an der anderen Übung, dann 1:30 bis 2:00 Pause. So hat jeder Muskel trotzdem gut drei Minuten Ruhe und du bist schneller fertig. Die schweren isolierten Übungen bekommen ihre volle Pause.',
+      P?`Für ${E.alt||ex.n} und ${P.alt||EX[P.id].n} stellt die App nach beiden ${fmtT(paarPause(E,P))} Minuten ein. Mit „+15 s“ verlängerst du, mit „Weiter“ geht es früher los.`:ex?`Für ${E.alt||ex.n} stellt die App ${fmtT(restOf(E))} Minuten ein. Mit „+15 s“ verlängerst du, mit „Weiter“ geht es früher los.`:'Die App stellt die Pause je Übung ein. Mit „+15 s“ verlängerst du.'],a:[]}}
   case 'deload':{const di=deloadInfo();
     if(di.active)return{t:'Entlastungswoche läuft',p:[`Bis ${fmtD(di.until)} hat jede Übung die halbe Satzzahl, gleiche Gewichte und drei Wiederholungen im Tank.`,'Danach geht es mit deinen normalen Gewichten weiter, meist stärker als vorher.'],a:[cBtn('Entlastung beenden','data-do="deloadEnd"')]};
     if(di.whyAll)return{t:'Zeit für eine Entlastungswoche',p:[`Grund: ${esc(di.whyAll)}.`,'Eine Woche mit halben Sätzen und gleichen Gewichten lässt Sehnen, Gelenke und Nerven aufholen. Die Muskeln gehen dabei nicht verloren, danach geht es meist stärker weiter.'],a:[cBtn('Entlastungswoche starten','data-do="deloadStart"',true),cBtn('In zwei Wochen nochmal fragen','data-do="deloadSkip"')]};
@@ -1688,10 +1698,23 @@ function startSession(t,short,mode){
     let w=hn.w!=null?hn.w:(L?L.w:0);if(mode==='deload'&&L)w=L.w;if(mode==='light'){const st=Math.max(0.5,ex.inc||0.5);w=Math.floor(w*0.9/st)*st}
     const n=short?Math.min(2,ex.s):mode==='deload'?Math.max(1,Math.ceil(ex.s/2)):mode==='light'?Math.max(1,ex.s-1):ex.s;
     return{id,alt:null,aid:null,note:'',showNote:false,act:null,sets:Array.from({length:n},(_,i)=>{const g=L?(L.reps[i]!=null?L.reps[i]:L.reps[L.reps.length-1]):null;return{w,r:hn.up&&!mode?ex.r[0]:(g!=null?g:ex.r[0]),g,rir:null,done:false}})}})};
+  gruppen(S.session.ex);
   if(S.day.type!=='t'&&!S.day.fixed){S.day.type='t';saveDay()}
   persistSession();
 }
 const curEx=()=>S.session.ex[S.session.cur];
+/* ============ Im Wechsel: Übungen ohne „isoliert“ laufen paarweise, ein Satz hier, ein Satz da, dann Pause ============ */
+const istIso=E=>!!E.solo||/isoliert/i.test((EX[E.id]&&EX[E.id].d)||'');
+/** Zwei aufeinanderfolgende Übungen ohne „isoliert“ bilden ein Paar. Eine übrige bleibt allein. */
+function gruppen(L){L.forEach(E=>delete E.g);let g=0;
+  L.forEach((E,i)=>{const pr=L[i-1];if(!istIso(E)&&pr&&!istIso(pr)&&L.filter(x=>x.g===pr.g).length===1)E.g=pr.g;else E.g=++g})}
+function partner(i){const se=S.session;if(se.ex.some(x=>x.g==null))gruppen(se.ex);const g=se.ex[i].g;return se.ex.findIndex((x,j)=>j!==i&&x.g===g)}
+const restOf=E=>E.alt&&!E.aid?90:exOf(E).rest;
+/** Pause nach einer Runde im Wechsel: 1:30 bis 2:00, je nachdem was die beiden Übungen allein bräuchten. */
+const paarPause=(E,P)=>Math.min(120,Math.max(90,restOf(E),restOf(P)));
+/** Erste Übung nach dem Paar (oder nach der einzelnen Übung) */
+function nachGruppe(i){const se=S.session,p=partner(i);return Math.max(i,p)+1}
+const nDone=E=>E.sets.filter(s=>s.done).length;
 function exHint(E){
   const L=exLast(E),nt=L&&L.note?` Deine Notiz vom ${dm(L.d)}: „${L.note}“`:'';
   const h=exHint0(E);return nt?Object.assign({},h,{text:h.text+nt}):h;
@@ -1709,18 +1732,20 @@ function vSession(){
   const se=S.session,E=curEx(),ex=exOf(E),plan=PLAN[se.type];
   const name=E.alt||ex.n,allDone=E.sets.every(s=>s.done),hn=exHint(E),last=exLast(E);
   const first=E.sets.findIndex(s=>!s.done);const ai=E.act!=null&&E.sets[E.act]&&!E.sets[E.act].done?E.act:first;
-  const isLast=se.cur===se.ex.length-1;
+  const pi=partner(se.cur),P=pi>=0?se.ex[pi]:null,nach=nachGruppe(se.cur),isLast=nach>=se.ex.length;
+  const pName=P?(P.alt||EX[P.id].n):'';
   return `
   <header class="sess-top gut">
     <button class="iconbtn" data-act="finish" aria-label="Einheit beenden">${ic('x',22)}</button>
     <div class="sess-title"><span class="eyebrow">${plan.n}${se.short?' · Kurzfassung':''}${se.mode==='deload'?' · Entlastung':se.mode==='light'?' · Leicht':''}</span><span class="elapsed" id="elapsed">0:00</span></div>
     <button class="btn btn-s sm" data-act="finish">Beenden</button>
   </header>
-  <nav class="exstrip gut" aria-label="Übungen">${se.ex.map((x,i)=>{const d=x.sets.every(s=>s.done);return `<button class="expill ${i===se.cur?'cur':''} ${d?'done':''}" data-act="goex" data-i="${i}" aria-current="${i===se.cur}"><span class="k">${d?ic('check',14,3):i+1}</span><span>${esc(x.alt||EX[x.id].n)}</span></button>`}).join('')}</nav>
+  <nav class="exstrip gut" aria-label="Übungen">${se.ex.map((x,i)=>{const d=x.sets.every(s=>s.done),pa=se.ex[i+1]&&se.ex[i+1].g===x.g?'p1':se.ex[i-1]&&se.ex[i-1].g===x.g?'p2':'';return `<button class="expill ${pa} ${i===se.cur?'cur':''} ${d?'done':''}" data-act="goex" data-i="${i}" aria-current="${i===se.cur}"><span class="k">${d?ic('check',14,3):i+1}</span><span>${esc(x.alt||EX[x.id].n)}</span></button>`}).join('')}</nav>
   <div class="scroll"><div class="gut" style="display:grid;gap:16px;padding-bottom:24px">
     <section class="exhead"><div class="eyebrow">Übung ${se.cur+1} von ${se.ex.length} · ${ex.m}</div>
       <h2 class="exname">${esc(name)}${ex.d&&!E.alt?`<small>${ex.d}</small>`:''}</h2>
-      <div class="exmeta"><span class="tag"><b>${E.sets.length} × ${ex.r[0]} bis ${ex.r[1]}</b> ${unitL(ex)}</span><span class="tag">${ic('timer',16)}${fmtT(ex.rest)} Pause</span>${ex.set&&!E.alt?`<span class="tag set">${ex.set}</span>`:''}<a class="tag vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name+' richtige Ausführung')}" target="_blank" rel="noopener">${ic('play',16)}Video</a></div></section>
+      <div class="exmeta"><span class="tag"><b>${E.sets.length} × ${ex.r[0]} bis ${ex.r[1]}</b> ${unitL(ex)}</span><span class="tag">${ic('timer',16)}${P?fmtT(paarPause(E,P))+' Pause nach beiden':fmtT(restOf(E))+' Pause'}</span>${ex.set&&!E.alt?`<span class="tag set">${ex.set}</span>`:''}<a class="tag vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name+' richtige Ausführung')}" target="_blank" rel="noopener">${ic('play',16)}Video</a></div>
+      ${P?`<div class="pairline">${ic('swap',16)}<span>Im Wechsel mit <b>${esc(pName)}</b>: ein Satz hier, einer dort, dann Pause.</span><button class="link" data-act="solo">Getrennt</button></div>`:''}</section>
     ${se.mode?`<div class="coach c-accent"><b>${se.mode==='deload'?'Entlastung':'Leichter Tag'}</b><span>${se.mode==='deload'?'Gleiches Gewicht wie letztes Mal, halbe Satzzahl, drei Wiederholungen im Tank. Nicht steigern.':'Ein Satz weniger und zehn Prozent leichter. Saubere Wiederholungen, kein Versagen.'}</span></div>`
       :`<div class="coach c-${hn.tone}"><b>${esc(hn.title)}</b><span>${esc(hn.text)}</span></div>`}
     ${last?`<div class="lastline"><span>Letztes Mal, ${wd(last.d)} ${dm(last.d)}</span><span>${isBW(E)?'':`<b>${kg(last.w)} kg</b> × `}${last.reps.join(' · ')}${ex.u==='s'?' s':isBW(E)?' Wdh.':''}</span></div>`:''}
@@ -1729,7 +1754,7 @@ function vSession(){
     <div class="exact"><button class="btn btn-s" data-act="coach" data-c="training">${ic('ask',18)}Frag den Trainer</button><button class="btn btn-s" data-act="note">${ic('note',18)}Notiz</button></div>
     ${E.showNote?`<textarea class="notebox" id="note-${E.id}" placeholder="Zum Beispiel: Gerät 2 hakt, Sitz eine Stufe höher" data-input="note">${esc(E.note)}</textarea>`:''}
     <div class="sess-foot">${isLast?`<button class="btn btn-p wide" data-act="finish">${ic('check',20,2.5)}Einheit abschließen</button>`:
-      `<button class="btn ${allDone?'btn-p':'btn-s'} wide" data-act="nextex">Weiter: ${esc(se.ex[se.cur+1].alt||EX[se.ex[se.cur+1].id].n)}${ic('right',18)}</button>`}</div>
+      `<button class="btn ${allDone&&(!P||P.sets.every(s=>s.done))?'btn-p':'btn-s'} wide" data-act="nextex">Weiter: ${esc(se.ex[nach].alt||EX[se.ex[nach].id].n)}${ic('right',18)}</button>`}</div>
   </div></div>
   ${se.rest?restBar():''}`;
 }
@@ -1761,9 +1786,10 @@ function setRow(ex,s,i,active,bw){
 function restBar(){const r=S.session.rest;return `<div class="rest" id="rest" role="timer" aria-live="off"><div class="rest-prog"><i id="restBar"></i></div>
   <div class="rest-row"><div><div class="eyebrow">Pause</div><div class="rest-time" id="restTime">${fmtT((r.end-Date.now())/1000)}</div></div>
   <div class="rest-next">Als Nächstes<b>${esc(r.next)}</b></div>
-  <div class="rest-btns"><button data-act="restadd">+15 s</button><button class="go" data-act="restskip">Weiter</button></div></div></div>`}
+  <div class="rest-btns"><button data-act="restadd">+15 s</button><button class="go" data-act="restskip">Weiter</button></div></div>
+  ${pushFrage()?`<div class="rest-push"><span>Soll das Pausenende auch kommen, wenn Kompass im Hintergrund ist?</span><button data-act="pushan">Einschalten</button><button data-act="pushnein" aria-label="Nicht mehr fragen">${ic('x',16)}</button></div>`:''}</div>`}
 function nextLabel(){const se=S.session,E=curEx();const i=E.sets.findIndex(s=>!s.done);
-  if(i>=0)return `Satz ${i+1} · ${kg(E.sets[i].w)} kg × ${E.sets[i].r}`;const n=se.ex[se.cur+1];if(!n)return 'Einheit abschließen';return `${n.alt||EX[n.id].n} · ${kg(n.sets[0].w)} kg`}
+  if(i>=0)return `${partner(se.cur)>=0?(E.alt||EX[E.id].n)+' · ':''}Satz ${i+1} · ${kg(E.sets[i].w)} kg × ${E.sets[i].r}`;const n=se.ex[se.cur+1];if(!n)return 'Einheit abschließen';return `${n.alt||EX[n.id].n} · ${kg(n.sets[0].w)} kg`}
 function summary(){
   const se=S.session;const out=[];let sets=0,vol=0;
   for(const E of se.ex){const d=E.sets.filter(s=>s.done);if(!d.length)continue;sets+=d.length;vol+=sum(d.map(s=>s.w*s.r));
@@ -1777,6 +1803,49 @@ function summary(){
 let actx=null;
 function primeAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){try{if(!actx)return;[0,0.22].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const s=actx.currentTime+t;g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(0.3,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+0.18);o.start(s);o.stop(s+0.2)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([180,80,180])}catch(e){}}
+
+/** Setzt die Pause (Sekunden) oder beendet sie (0) und hält den Hinweis im Hintergrund auf dem gleichen Stand. */
+function setRest(sec){const se=S.session;if(!se)return;buzzed=false;
+  if(sec>0){se.rest={end:Date.now()+sec*1000,total:sec,next:nextLabel(),id:'p'+Date.now().toString(36)};pausePush(se.rest)}
+  else{if(se.rest)pausePush(se.rest,'aus');se.rest=null}}
+
+/* ============ Pausenende im Hintergrund: Web Push über das Script ============
+   Ein Handy friert Kompass im Hintergrund ein, dann läuft kein Timer und kein Ton. Darum wartet das Script
+   bis zum Pausenende und schickt eine leere Push-Nachricht. Der Service Worker zeigt daraus die Benachrichtigung.
+   Den VAPID-Schlüssel erzeugt und behält das Handy, das Script bekommt nur ein Token, das zwölf Stunden gilt. */
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const pushGeht=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&!!(window.crypto&&crypto.subtle);
+const pushOn=()=>{const P=LS.get('push',null);return !!(P&&P.on&&pushGeht()&&Notification.permission==='granted')};
+const pushFrage=()=>pushGeht()&&LS.get('pushsrv',0)&&!pushOn()&&Notification.permission!=='denied'&&!LS.get('pushnein',0);
+/** Kann das Script schon den Pausen-Wecker? Einmal fragen, bis es klappt. „probe“ berührt keine laufende Pause. */
+function pushSrv(){if(LS.get('pushsrv',0))return;api('pauseWecker','probe',0).then(()=>{LS.set('pushsrv',1);if(!S.sheet||S.sheet.type==='settings')render()}).catch(()=>{})}
+async function vapid(){let v=LS.get('vapid',null);if(v&&v.priv&&v.pub)return v;
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);
+  v={priv:await crypto.subtle.exportKey('jwk',k.privateKey),pub:b64u(await crypto.subtle.exportKey('raw',k.publicKey))};LS.set('vapid',v);return v}
+async function vapidJwt(aud){const v=await vapid(),te=new TextEncoder(),enc=o=>b64u(te.encode(JSON.stringify(o)));
+  const key=await crypto.subtle.importKey('jwk',v.priv,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const t=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud,exp:Math.floor(Date.now()/1000)+12*3600,sub:'https://1987bigfm1987.github.io/kompass/'});
+  return t+'.'+b64u(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,te.encode(t)))}
+async function pushAn(){
+  if(!pushGeht())throw new Error('Dieses Handy kann keine Hinweise im Hintergrund zeigen');
+  const p=await Notification.requestPermission();
+  if(p!=='granted')throw new Error(p==='denied'?'Benachrichtigungen sind für Kompass gesperrt. Erlaube sie in den Android-Einstellungen bei Kompass.':'Ohne Erlaubnis kann Kompass im Hintergrund nichts melden');
+  const r=await navigator.serviceWorker.ready,v=await vapid();let s=await r.pushManager.getSubscription();
+  if(s){const k=s.options&&s.options.applicationServerKey;if(!k||b64u(k)!==v.pub){await s.unsubscribe();s=null}}
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(v.pub)});
+  LS.set('push',{on:true,ep:s.endpoint});LS.set('pushnein',0)}
+async function pushAus(){LS.set('push',{on:false});try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}}
+function pauseRuf(args){const c=LS.get('conf',null);if(!c)return;
+  fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,fn:'pauseWecker',args})}).catch(()=>{})}
+/** r = {id,end,next}; art: leer = neue Pause, 'upd' = nur neue Endzeit, 'aus' = Pause vorbei oder abgebrochen */
+async function pausePush(r,art){if(!pushOn())return;
+  try{const c=await caches.open('kompass-pause');await c.put('./pause.json',new Response(JSON.stringify(art==='aus'?{end:0}:{end:r.end,next:r.next})))}catch(e){}
+  try{if(art==='aus')return pauseRuf([r.id,0]);if(art==='upd')return pauseRuf([r.id,r.end]);
+    const sw=await navigator.serviceWorker.ready,s=await sw.pushManager.getSubscription();
+    if(!s){LS.set('push',{on:false});return}
+    (await sw.getNotifications({tag:'pause'})).forEach(n=>n.close());
+    pauseRuf([r.id,r.end,s.endpoint,await vapidJwt(new URL(s.endpoint).origin),(await vapid()).pub])}catch(e){}}
 
 /* ============ Sheets ============ */
 function vSheet(){
@@ -1916,6 +1985,10 @@ function vSheet(){
       ${hs.on?`<button class="link" style="justify-self:start" data-act="haustrennen">${sh.confirm?'Wirklich trennen? Nochmal tippen':'Vom Haus trennen'}</button>`:''}</article>
     <article class="card"><div class="eyebrow">Kalender</div>
       <p class="sub" style="margin:0">${S.state.calErr?`<span style="color:var(--warn)">${esc(S.state.calErr)}</span>`:`Feiern, Urlaub und Fußball kommen aus deinem Google-Kalender über den ioBroker. Gerade bekannt: ${EVENTS.filter(x=>x.art==='feier'&&x.e>=TODAY).length} Feiern in den nächsten acht Wochen.`}</p></article>
+    <article class="card"><div class="eyebrow">Pausenende im Hintergrund</div>
+      <p class="sub" style="margin:0">${!pushGeht()?'Dieses Handy kann keine Hinweise im Hintergrund zeigen.':!LS.get('pushsrv',0)?'Kommt in Kürze: Dafür muss erst das Script bei Google aktualisiert werden. Sobald das passiert ist, kannst du es hier einschalten.':pushOn()?'An. Liegt Kompass im Hintergrund oder ist der Bildschirm aus, meldet sich das Handy mit Ton und Vibration, sobald die Pause vorbei ist.':Notification.permission==='denied'?'Benachrichtigungen sind für Kompass gesperrt. Erlaube sie in den Android-Einstellungen bei Kompass, dann hier einschalten.':'Aus. Im Hintergrund hält Android Kompass an, dann hörst du das Pausenende erst, wenn du die App wieder öffnest.'}</p>
+      ${pushGeht()&&LS.get('pushsrv',0)?pushOn()?`<button class="btn btn-s wide sm" data-act="pushtest">${ic('timer',18)}Testen: Hinweis in 15 Sekunden</button><button class="link" style="justify-self:start" data-act="pushaus">Ausschalten</button>`
+        :`<button class="btn btn-s wide sm" data-act="pushan">${ic('timer',18)}Einschalten</button>`:''}</article>
     ${stravaCard(sh)}
     ${hcCard(sh)}`;
   }
@@ -2129,7 +2202,7 @@ const A={
    if(da===db&&l.length>=2){if(db===l[0])db=l[l.length-1];else da=l[0]}   // Termin gegen den ersten, der erste gegen den neuesten
    S.sheet={type:'fotos',v,da,db,x:(S.sheet&&S.sheet.type==='fotos'&&S.sheet.x)||50};render()},
  fdel:async d=>{if(S.sheet.confirm!==d.id){S.sheet.confirm=d.id;render();return}const f=(FOTOS||[]).find(x=>x.id===d.id),v=S.sheet.v;if(f)await fotoWeg(f);await loadFotos();S.sheet=null;if(FOTOS.length)A.fotos({v});else render();toast('Foto gelöscht')},
- later:()=>{const se=S.session;if(!se||se.cur>=se.ex.length-1)return;const E=se.ex.splice(se.cur,1)[0];se.ex.push(E);se.rest=null;S.sheet=null;persistSession();lastKey='';render();toast((E.alt||EX[E.id].n)+' kommt am Ende dran')},
+ later:()=>{const se=S.session;if(!se||se.cur>=se.ex.length-1)return;const E=se.ex.splice(se.cur,1)[0];E.g=Math.max(...se.ex.map(x=>x.g||0))+1;se.ex.push(E);setRest(0);S.sheet=null;persistSession();lastKey='';render();toast((E.alt||EX[E.id].n)+' kommt am Ende dran')},
  settings:()=>{S.sheet={type:'settings'};render()},
  lauf:d=>{S.sheet={type:'lauf',id:d.id};render()},
  laufalle:()=>{S.laufAlle=!S.laufAlle;render()},
@@ -2210,14 +2283,25 @@ const A={
  pick:d=>{curEx().act=+d.i;persistSession();render()},
  w:d=>{const E=curEx(),i=+d.i;const inc=0.5;const nv=Math.max(0,Math.round((E.sets[i].w+ +d.v*inc)*100)/100);for(let k=i;k<E.sets.length;k++)if(!E.sets[k].done)E.sets[k].w=nv;persistSession();render()},
  r:d=>{const E=curEx(),s=E.sets[+d.i],st=exOf(E).u==='s'?5:1;s.r=Math.max(0,Math.min(st>1?300:40,s.r+ +d.v*st));persistSession();render()},
- done:d=>{primeAudio();const se=S.session,E=curEx(),i=+d.i;E.sets[i].done=true;E.sets[i].t=Date.now();E.act=null;se.last={e:se.cur,i};
-   const more=E.sets.some(s=>!s.done)||se.cur<se.ex.length-1;
-   if(more){const sec=E.alt&&!E.aid?90:exOf(E).rest;buzzed=false;se.rest={end:Date.now()+sec*1000,total:sec,next:nextLabel()};E.sets[i].p=sec}else se.rest=null;
-   persistSession();render()},
+ done:d=>{primeAudio();const se=S.session,E=curEx(),i=+d.i,ei=se.cur;E.sets[i].done=true;E.sets[i].t=Date.now();E.act=null;se.last={e:ei,i};
+   const pi=partner(ei),P=pi>=0?se.ex[pi]:null;
+   // Im Wechsel und die andere Übung ist in dieser Runde noch nicht dran gewesen: sofort hinüber, ohne Pause
+   if(P&&P.sets.some(s=>!s.done)&&nDone(P)<nDone(E)){E.sets[i].p=0;setRest(0);se.cur=pi;persistSession();render();const sc=appEl.querySelector('.scroll');if(sc)sc.scrollTop=0;return}
+   const sec=P&&nDone(P)===nDone(E)?paarPause(E,P):restOf(E);
+   // Nach der Pause kommt die Übung des Paars, die weniger Sätze hat (bei Gleichstand die erste)
+   if(P){const offen=[ei,pi].filter(k=>se.ex[k].sets.some(s=>!s.done));se.cur=offen.length?offen.sort((a,b)=>nDone(se.ex[a])-nDone(se.ex[b])||a-b)[0]:Math.max(ei,pi)}
+   const more=se.ex.some(x=>x.sets.some(s=>!s.done))||se.cur<se.ex.length-1;
+   if(more){setRest(sec);E.sets[i].p=sec}else setRest(0);
+   persistSession();render();if(se.cur!==ei){const sc=appEl.querySelector('.scroll');if(sc)sc.scrollTop=0}},
+ solo:()=>{const se=S.session,pi=partner(se.cur);if(pi<0)return;const m=Math.max(...se.ex.map(x=>x.g||0));se.ex[se.cur].solo=true;se.ex[pi].solo=true;se.ex[se.cur].g=m+1;se.ex[pi].g=m+2;persistSession();render();toast('Beide Übungen jetzt nacheinander, jede mit eigener Pause')},
+ pushan:async()=>{try{await pushAn();render();toast('Pausenende kommt jetzt auch im Hintergrund')}catch(e){toast(e.message||String(e),true)}},
+ pushnein:()=>{LS.set('pushnein',1);render()},
+ pushaus:async()=>{await pushAus();render();toast('Hinweis im Hintergrund ausgeschaltet')},
+ pushtest:async()=>{try{if(!pushOn())await pushAn();await pausePush({id:'t'+Date.now().toString(36),end:Date.now()+15000,next:'Das war der Test'});render();toast('In 15 Sekunden kommt der Hinweis. Leg Kompass jetzt in den Hintergrund.')}catch(e){toast(e.message||String(e),true)}},
  undo:d=>{const E=curEx();E.sets[+d.i].done=false;E.sets[+d.i].rir=null;delete E.sets[+d.i].t;delete E.sets[+d.i].p;E.act=+d.i;persistSession();render()},
  rir:d=>{curEx().sets[+d.i].rir=+d.v;persistSession();render()},
- restadd:()=>{const r=S.session.rest;r.end+=15000;r.total+=15;const lz=S.session.last,ls=lz&&S.session.ex[lz.e]&&S.session.ex[lz.e].sets[lz.i];if(ls&&ls.p!=null)ls.p+=15;buzzed=false;const el=document.getElementById('rest');if(el)el.classList.remove('over');persistSession();tick()},
- restskip:()=>{S.session.rest=null;const E=curEx();if(E.sets.every(s=>s.done)&&S.session.cur<S.session.ex.length-1){S.session.cur++;lastKey=''}persistSession();render()},
+ restadd:()=>{const r=S.session.rest;if(Date.now()>r.end){r.total+=Math.round((Date.now()-r.end)/1000);r.end=Date.now()}r.end+=15000;r.total+=15;const lz=S.session.last,ls=lz&&S.session.ex[lz.e]&&S.session.ex[lz.e].sets[lz.i];if(ls&&ls.p!=null)ls.p+=15;buzzed=false;const el=document.getElementById('rest');if(el)el.classList.remove('over');pausePush(r,'upd');persistSession();tick()},
+ restskip:()=>{setRest(0);const E=curEx();if(E.sets.every(s=>s.done)&&S.session.cur<S.session.ex.length-1){S.session.cur++;lastKey=''}persistSession();render()},
  swap:()=>{S.sheet={type:'swap'};render()},
  doswap:d=>{const E=curEx();E.alt=d.n||null;E.aid=E.alt?EXN[E.alt.toLowerCase()]||null:null;
    if(E.alt){const ex=exOf(E),h=HA[E.alt]||[],L=h[h.length-1];const n=S.session.short?Math.min(2,ex.s):ex.s;
@@ -2227,7 +2311,7 @@ const A={
    E.act=null;S.sheet=null;persistSession();render()},
  note:()=>{const E=curEx();E.showNote=!E.showNote;persistSession();render();const t=document.getElementById('note-'+E.id);if(t)t.focus()},
  finish:()=>{S.sheet={type:'finish'};render()},
- discard:()=>{if(!S.sheet.confirm){S.sheet.confirm=true;render();return}S.session=null;S.inSession=false;S.sheet=null;S.tab='heute';lastKey='';persistSession();toast('Einheit verworfen')},
+ discard:()=>{if(!S.sheet.confirm){S.sheet.confirm=true;render();return}setRest(0);S.session=null;S.inSession=false;S.sheet=null;S.tab='heute';lastKey='';persistSession();toast('Einheit verworfen')},
  save:()=>{const se=S.session,sm=summary();
    const sets=[];se.ex.forEach((E,ei)=>{const exId=E.alt?'alt:'+E.alt:E.id;E.sets.filter(s=>s.done).forEach((s,k)=>sets.push({id:se.id+'-'+exId+'-'+k,ex:exId,name:E.alt||EX[E.id].n,i:k,kg:s.w,r:s.r,rir:s.rir,note:k===0?E.note:'',t:s.t||null,_p:s.p,_e:ei}))});
    zeitAblauf(sets);
@@ -2237,7 +2321,7 @@ const A={
    const st=S.state;st.sessions=st.sessions.filter(s=>s.id!==se.id);st.sessions.push({id:se.id,d:TODAY,plan:se.type+(se.mode==='deload'?'-E':''),min:sm.min,note:''});
    st.sets=st.sets.filter(x=>x[0]!==se.id).concat(sets.map(x=>[se.id,x.ex,x.name,x.i+1,x.kg,x.r,x.rir,x.note]));LS.set('state',st);ingest(st);
    enqueue('saveSession',[JSON.stringify(payload)],'s-'+se.id);
-   S.session=null;S.inSession=false;S.sheet=null;S.tab='heute';lastKey='';persistSession();toast(`${PLAN[se.type].n} gespeichert · ${sm.sets} ${sm.sets===1?'Satz':'Sätze'}`)},
+   setRest(0);S.session=null;S.inSession=false;S.sheet=null;S.tab='heute';lastKey='';persistSession();toast(`${PLAN[se.type].n} gespeichert · ${sm.sets} ${sm.sets===1?'Satz':'Sätze'}`)},
 };
 /** Weicher Übergang zwischen Ansichten, wo das Handy es kann. Kachel und Detail teilen sich den Namen vt-… */
 function withVT(fn){if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const t=document.startViewTransition(fn);[t.ready,t.finished,t.updateCallbackDone].forEach(p=>p&&p.catch(()=>{}));return}catch(e){}}fn()}
@@ -2254,7 +2338,9 @@ let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(moun
 /* Bildschirm bleibt im Training an, damit Pausentimer und Ton zuverlässig laufen */
 let wake=null;
 async function keepAwake(on){try{if(on&&!wake&&'wakeLock'in navigator&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){const w=wake;wake=null;await w.release()}}catch(e){wake=null}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake(!!(S.session&&S.inSession))});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake(!!(S.session&&S.inSession));
+  // zurück in der App: der Hinweis zum Pausenende hat sich erledigt
+  if(pushOn())navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'pause'})).then(l=>l.forEach(n=>n.close())).catch(()=>{})}});
 
 /* Erster Start: App mit dem Script verbinden */
 function vSetup(msg){return `<div class="boot"><div class="mark">Kom<span>pass</span></div>
@@ -2275,7 +2361,7 @@ appEl=document.getElementById('app');
   if(cached){ingest(cached);if(S.session)S.inSession=true;render()}
   loadFotos().then(()=>{if(S.state)render()});
   try{if(S.queue.length){await flush();if(S.queue.length)throw new Error('Keine Verbindung')}
-    const st=JSON.parse(await api('getState'));LS.set('state',st);ingest(st);if(S.session)S.inSession=true;render();flush();hausPending();fotoSync()}
+    const st=JSON.parse(await api('getState'));LS.set('state',st);ingest(st);if(S.session)S.inSession=true;render();flush();hausPending();fotoSync();pushSrv()}
   catch(e){if(!cached)appEl.innerHTML=`<div class="boot"><div class="mark">Kom<span>pass</span></div><p class="sub" style="max-width:300px">Die Daten konnten nicht geladen werden: ${esc(e.message||e)}</p><button class="btn btn-p" onclick="location.reload()">Erneut versuchen</button>${e.auth?'<button class="btn btn-s" onclick="resetLink()">Neu verbinden</button>':''}</div>`;else toast(e.auth?'Schlüssel ungültig. Unter Einstellungen neu verbinden.':'Offline: zeige den letzten Stand',true)}
 })();
 if('serviceWorker'in navigator&&location.protocol!=='file:'){

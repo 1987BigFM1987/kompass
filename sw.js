@@ -1,5 +1,5 @@
 /* Kompass · Offline-Speicher. Die App startet aus dem Cache und holt Updates im Hintergrund. */
-const V = 'ft-19';
+const V = 'ft-20';
 const SHELL = ['./', './index.html', './coach.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -37,4 +37,27 @@ self.addEventListener('fetch', e => {
       return (await net) || new Response('Offline', { status: 503 });
     }));
   }
+});
+
+// Pausenende: das Script schickt eine leere Push-Nachricht, sobald die Pause vorbei ist.
+// Ist Kompass gerade offen, piept die App selbst, dann braucht es keine Benachrichtigung.
+self.addEventListener('push', e => {
+  e.waitUntil((async () => {
+    const cl = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (cl.some(c => c.visibilityState === 'visible')) return;
+    let p = {};
+    try { const r = await (await caches.open('kompass-pause')).match('./pause.json'); if (r) p = await r.json(); } catch (x) {}
+    await self.registration.showNotification('Pause vorbei', {
+      body: p.next ? 'Weiter: ' + p.next : 'Weiter geht es mit dem nächsten Satz',
+      tag: 'pause', renotify: true, icon: './icon-192.png', vibrate: [250, 120, 250, 120, 250], timestamp: Date.now(),
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cl => {
+    const c = cl.find(x => x.url.startsWith(self.registration.scope)) || cl[0];
+    return c ? c.focus() : self.clients.openWindow('./');
+  }));
 });
