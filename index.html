@@ -1801,6 +1801,9 @@ function summary(){
 
 /* ============ Ton am Ende der Pause ============ */
 let actx=null;
+/* In der Android-App „Kompass“ gibt es eine Brücke zum Handy: Sie stellt zum Pausenende einen echten Wecker,
+   der auch im Hintergrund, bei ausgeschaltetem Bildschirm und auf Vibration klingt. */
+const NATIV=window.KompassNative||null;
 function primeAudio(){try{if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(C)actx=new C()}if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
 function beep(){try{if(!actx)return;[0,0.22].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const s=actx.currentTime+t;g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(0.3,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+0.18);o.start(s);o.stop(s+0.2)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([180,80,180])}catch(e){}}
 
@@ -1815,7 +1818,7 @@ function setRest(sec){const se=S.session;if(!se)return;buzzed=false;
    Den VAPID-Schlüssel erzeugt und behält das Handy, das Script bekommt nur ein Token, das zwölf Stunden gilt. */
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
-const pushGeht=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&!!(window.crypto&&crypto.subtle);
+const pushGeht=()=>!NATIV&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window&&!!(window.crypto&&crypto.subtle);
 const pushOn=()=>{const P=LS.get('push',null);return !!(P&&P.on&&pushGeht()&&Notification.permission==='granted')};
 const pushFrage=()=>pushGeht()&&LS.get('pushsrv',0)&&!pushOn()&&Notification.permission!=='denied'&&!LS.get('pushnein',0);
 /** Kann das Script schon den Pausen-Wecker? Einmal fragen, bis es klappt. „probe“ berührt keine laufende Pause. */
@@ -1839,7 +1842,9 @@ async function pushAus(){LS.set('push',{on:false});try{const r=await navigator.s
 function pauseRuf(args){const c=LS.get('conf',null);if(!c)return;
   fetch(c.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.k,fn:'pauseWecker',args})}).catch(()=>{})}
 /** r = {id,end,next}; art: leer = neue Pause, 'upd' = nur neue Endzeit, 'aus' = Pause vorbei oder abgebrochen */
-async function pausePush(r,art){if(!pushOn())return;
+async function pausePush(r,art){
+  if(NATIV){try{if(art==='aus')NATIV.weckerAus();else NATIV.wecker(String(r.end),r.next||'')}catch(e){}return}
+  if(!pushOn())return;
   try{const c=await caches.open('kompass-pause');await c.put('./pause.json',new Response(JSON.stringify(art==='aus'?{end:0}:{end:r.end,next:r.next})))}catch(e){}
   try{if(art==='aus')return pauseRuf([r.id,0]);if(art==='upd')return pauseRuf([r.id,r.end]);
     const sw=await navigator.serviceWorker.ready,s=await sw.pushManager.getSubscription();
@@ -1985,10 +1990,16 @@ function vSheet(){
       ${hs.on?`<button class="link" style="justify-self:start" data-act="haustrennen">${sh.confirm?'Wirklich trennen? Nochmal tippen':'Vom Haus trennen'}</button>`:''}</article>
     <article class="card"><div class="eyebrow">Kalender</div>
       <p class="sub" style="margin:0">${S.state.calErr?`<span style="color:var(--warn)">${esc(S.state.calErr)}</span>`:`Feiern, Urlaub und Fußball kommen aus deinem Google-Kalender über den ioBroker. Gerade bekannt: ${EVENTS.filter(x=>x.art==='feier'&&x.e>=TODAY).length} Feiern in den nächsten acht Wochen.`}</p></article>
+    ${NATIV?`<article class="card"><div class="eyebrow">Wecker zum Pausenende</div>
+      <p class="sub" style="margin:0">Eingebaut. Zum Ende jeder Pause klingelt das Handy über die Weckerlautstärke, auch im Hintergrund, bei ausgeschaltetem Bildschirm und auf Vibration. Musik wird dabei nur kurz leiser.</p>
+      <button class="btn btn-s wide sm" data-act="weckertest">${ic('timer',18)}Testen: Wecker in 10 Sekunden</button></article>`
+    :`${/Android/i.test(navigator.userAgent)?`<article class="card"><div class="eyebrow">Kompass als Android-App</div>
+      <p class="sub" style="margin:0">Hast du die Kompass-App installiert, nimmt dieser Knopf deine Verbindung und Einstellungen mit hinüber. Danach öffnest du Kompass nur noch über die neue App.</p>
+      <button class="btn btn-s wide sm" data-act="umzug">${ic('right',18)}In die Kompass-App umziehen</button></article>`:''}
     <article class="card"><div class="eyebrow">Pausenende im Hintergrund</div>
       <p class="sub" style="margin:0">${!pushGeht()?'Dieses Handy kann keine Hinweise im Hintergrund zeigen.':!LS.get('pushsrv',0)?'Kommt in Kürze: Dafür muss erst das Script bei Google aktualisiert werden. Sobald das passiert ist, kannst du es hier einschalten.':pushOn()?'An. Liegt Kompass im Hintergrund oder ist der Bildschirm aus, meldet sich das Handy mit Ton und Vibration, sobald die Pause vorbei ist.':Notification.permission==='denied'?'Benachrichtigungen sind für Kompass gesperrt. Erlaube sie in den Android-Einstellungen bei Kompass, dann hier einschalten.':'Aus. Im Hintergrund hält Android Kompass an, dann hörst du das Pausenende erst, wenn du die App wieder öffnest.'}</p>
       ${pushGeht()&&LS.get('pushsrv',0)?pushOn()?`<button class="btn btn-s wide sm" data-act="pushtest">${ic('timer',18)}Testen: Hinweis in 15 Sekunden</button><button class="link" style="justify-self:start" data-act="pushaus">Ausschalten</button>`
-        :`<button class="btn btn-s wide sm" data-act="pushan">${ic('timer',18)}Einschalten</button>`:''}</article>
+        :`<button class="btn btn-s wide sm" data-act="pushan">${ic('timer',18)}Einschalten</button>`:''}</article>`}
     ${stravaCard(sh)}
     ${hcCard(sh)}`;
   }
@@ -2143,7 +2154,7 @@ function tick(){
   const el=document.getElementById('elapsed');if(el)el.textContent=fmtT((Date.now()-se.start)/1000);
   if(se.rest){const left=(se.rest.end-Date.now())/1000;const t=document.getElementById('restTime'),b=document.getElementById('restBar'),r=document.getElementById('rest');
     if(t)t.textContent=left>0?fmtT(left):'Los';if(b)b.style.transform=`scaleX(${Math.max(0,Math.min(1,1-left/se.rest.total))})`;
-    if(left<=0&&r&&!r.classList.contains('over')){r.classList.add('over');if(!buzzed){buzzed=true;beep()}}}
+    if(left<=0&&r&&!r.classList.contains('over')){r.classList.add('over');if(!buzzed){buzzed=true;if(NATIV)try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}else beep()}}}
 }
 setInterval(tick,250);
 
@@ -2296,6 +2307,11 @@ const A={
  solo:()=>{const se=S.session,pi=partner(se.cur);if(pi<0)return;const m=Math.max(...se.ex.map(x=>x.g||0));se.ex[se.cur].solo=true;se.ex[pi].solo=true;se.ex[se.cur].g=m+1;se.ex[pi].g=m+2;persistSession();render();toast('Beide Übungen jetzt nacheinander, jede mit eigener Pause')},
  pushan:async()=>{try{await pushAn();render();toast('Pausenende kommt jetzt auch im Hintergrund')}catch(e){toast(e.message||String(e),true)}},
  pushnein:()=>{LS.set('pushnein',1);render()},
+ weckertest:()=>{try{NATIV.wecker(String(Date.now()+10000),'Das war der Test');toast('In 10 Sekunden klingelt der Wecker. Du kannst Kompass jetzt in den Hintergrund legen.')}catch(e){toast('Wecker nicht erreichbar',true)}},
+ umzug:()=>{const d={},weg=['state','vapid','push','pushsrv','pushnein'];
+   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('sb-')&&!weg.includes(k.slice(3)))d[k]=localStorage.getItem(k)}
+   if(!d['sb-conf']){toast('Hier ist Kompass noch gar nicht verbunden',true);return}
+   location.href='intent://umzug#Intent;scheme=kompass;package=de.kompass.app;S.daten='+b64u(new TextEncoder().encode(JSON.stringify(d)))+';S.browser_fallback_url='+encodeURIComponent('https://1987bigfm1987.github.io/kompass/#keineapp')+';end'},
  pushaus:async()=>{await pushAus();render();toast('Hinweis im Hintergrund ausgeschaltet')},
  pushtest:async()=>{try{if(!pushOn())await pushAn();await pausePush({id:'t'+Date.now().toString(36),end:Date.now()+15000,next:'Das war der Test'});render();toast('In 15 Sekunden kommt der Hinweis. Leg Kompass jetzt in den Hintergrund.')}catch(e){toast(e.message||String(e),true)}},
  undo:d=>{const E=curEx();E.sets[+d.i].done=false;E.sets[+d.i].rir=null;delete E.sets[+d.i].t;delete E.sets[+d.i].p;E.act=+d.i;persistSession();render()},
@@ -2337,10 +2353,13 @@ let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(moun
 
 /* Bildschirm bleibt im Training an, damit Pausentimer und Ton zuverlässig laufen */
 let wake=null;
-async function keepAwake(on){try{if(on&&!wake&&'wakeLock'in navigator&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){const w=wake;wake=null;await w.release()}}catch(e){wake=null}}
+async function keepAwake(on){if(NATIV){try{NATIV.wach(!!on)}catch(e){}return}try{if(on&&!wake&&'wakeLock'in navigator&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}else if(!on&&wake){const w=wake;wake=null;await w.release()}}catch(e){wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake(!!(S.session&&S.inSession));
   // zurück in der App: der Hinweis zum Pausenende hat sich erledigt
   if(pushOn())navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'pause'})).then(l=>l.forEach(n=>n.close())).catch(()=>{})}});
+
+/* Zurück-Taste der Android-App: erst ein offenes Blatt schließen, sonst geht die App in den Hintergrund */
+window.kompassZurueck=()=>{if(S.sheet){S.sheet=null;render();return true}return false};
 
 /* Erster Start: App mit dem Script verbinden */
 function vSetup(msg){return `<div class="boot"><div class="mark">Kom<span>pass</span></div>
